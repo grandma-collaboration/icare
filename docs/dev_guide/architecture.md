@@ -53,7 +53,7 @@ classDiagram
     tests : frontend/test_patch_grandma.py
 
     static --|> skyportal
-    static : images/btn_iam_signin.png
+    static : images/iam_logo.png
 
     skyportal : Makefile
     skyportal : package.icare.json
@@ -85,7 +85,7 @@ classDiagram
     models : invitation.py
 
     static --|> skyportal
-    static : images/btn_iam_signin.png
+    static : images/iam_logo.png
 ```
 
 In baselayer, everything related to the authentication is located in the baselayer/app directory. In there, we have the following files:
@@ -192,7 +192,7 @@ ports:
   tarot_proxy: 64910
 
 app:
-  tarot_proxy_endpoint: http://localhost:64910/
+  tarot_proxy_endpoint: http://localhost:64910
   tarot_endpoint: http://cador.tarotnet.org/ros
   calern_endpoint: http://tca4.tarotnet.org/ros/klotz
   chili_endpoint: http://tch4.tarotnet.org/ros/klotz

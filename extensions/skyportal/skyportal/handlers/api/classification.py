@@ -5,6 +5,7 @@ import sqlalchemy as sa
 from baselayer.app.access import auth_or_token, permissions
 from baselayer.app.env import load_env
 from baselayer.app.flow import Flow
+from baselayer.log import make_log
 from marshmallow.exceptions import ValidationError
 from pydantic import Field
 from skyportal_py_models.classifications import (
@@ -27,10 +28,12 @@ from ...models import (
     Taxonomy,
     User,
 )
+from ...utils.data_access import auto_classification_publishing_async
 from ..base import BaseHandler
 from .source_labels import add_source_labels
 
 _, cfg = load_env()
+log = make_log("api/classification")
 
 MAX_CLASSIFICATIONS_PER_PAGE = 500
 
@@ -171,6 +174,21 @@ async def post_classification(data, user_id, session):
 
 
 class ClassificationHandler(BaseHandler):
+    async def _queue_tns_classification_reports(self, classification_ids):
+        # A session of its own per classification, so a failure here neither
+        # fails the request nor leaves its session unusable
+        for classification_id in classification_ids:
+            try:
+                async with self.AsyncSession() as session:
+                    await auto_classification_publishing_async(
+                        session, classification_id
+                    )
+            except Exception as e:
+                log(
+                    "Error queuing a TNS classification report for "
+                    f"classification {classification_id}: {e}"
+                )
+
     @auth_or_token
     async def get(
         self,
@@ -375,6 +393,7 @@ class ClassificationHandler(BaseHandler):
                     except Exception as e:
                         return self.error(f"Error posting classification: {str(e)}")
                     classification_ids.append(classification_id)
+                await self._queue_tns_classification_reports(classification_ids)
                 return self.success(data={"classification_ids": classification_ids})
             else:
                 data = body.model_dump(exclude_unset=True)
@@ -385,6 +404,7 @@ class ClassificationHandler(BaseHandler):
                     )
                 except Exception as e:
                     return self.error(f"Error posting classification: {str(e)}")
+                await self._queue_tns_classification_reports([classification_id])
                 return self.success(data={"classification_id": classification_id})
 
     @permissions(["Classify"])
@@ -520,7 +540,11 @@ class ClassificationHandler(BaseHandler):
 
             if body.label:
                 await add_source_labels(
-                    session, obj_id, group_ids, self.associated_user_object.id
+                    session,
+                    obj_id,
+                    group_ids,
+                    self.associated_user_object.id,
+                    labeller_groups_only=True,
                 )
 
             self.push_all(
@@ -619,13 +643,17 @@ class ObjClassificationHandler(BaseHandler):
             obj_key = None
             for c in classifications:
                 obj_key = c.obj.internal_key
-                obj_id = c.obj.id
+                obj_id_local = c.obj.id
                 group_ids = [group.id for group in c.groups]
                 await session.delete(c)
 
                 if body.label:
                     await add_source_labels(
-                        session, obj_id, group_ids, self.associated_user_object.id
+                        session,
+                        obj_id_local,
+                        group_ids,
+                        self.associated_user_object.id,
+                        labeller_groups_only=True,
                     )
 
             await session.commit()
@@ -784,6 +812,7 @@ class ClassificationVotesHandler(BaseHandler):
                 classification.obj.id,
                 [group.id for group in classification.groups],
                 self.associated_user_object.id,
+                labeller_groups_only=True,
             )
 
             await session.commit()
@@ -849,6 +878,7 @@ class ClassificationVotesHandler(BaseHandler):
                 classification.obj.id,
                 [group.id for group in classification.groups],
                 self.associated_user_object.id,
+                labeller_groups_only=True,
             )
 
             await session.commit()

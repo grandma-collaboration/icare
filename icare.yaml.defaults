@@ -8,12 +8,10 @@ app:
       2019, Coughlin et al. 2023), jointly developed at Caltech, UC Berkeley, the
       University of Minnesota, and Université Paris-Saclay.
   factory: skyportal.app_server_icare.make_app_icare
-  # Sign in through IAM rather than SkyPortal's default Google button.
   login_buttons:
     - url: /login/iam-oauth2
-      image: /static/images/btn_iam_signin.png
-      alt_text: Click this image to log in
-    # Copy for the About page, rendered by SkyPortal's AboutPlugins template.
+      icon: /static/images/iam_logo.png
+  # Copy for the About page, rendered by SkyPortal's AboutPlugins template.
   about:
     description: >-
       ICARE is an open source codebase that serves as a dynamic collaborative
@@ -22,13 +20,8 @@ app:
       Paris-Saclay.
     homepage_url: https://skyportal-icare.ijclab.in2p3.fr
     docs_url: https://grandma-skyportal.readthedocs.io
-    api_docs_url: https://skyportal.io/docs/api.html
+    api_docs_url: https://docs.skyportal.io/api.html
     repository_url: https://github.com/grandma-collaboration/icare
-    changelog_repositories:
-      - name: ICARE
-        url: https://github.com/grandma-collaboration/icare/pulls
-      - name: SkyPortal
-        url: https://github.com/skyportal/skyportal/pulls
     # Accepted once per version; bump the version to ask everyone again.
   terms_of_service:
     enabled: true
@@ -41,8 +34,21 @@ app:
     default_filters: ['ztfg', 'ztfr', 'ztfi']
     use_skyportal_fields: False
 
+  assistant:
+    base_url: https://ellm.nrp-nautilus.io/v1
+    model: minimax-m2
+    api_key:
+    max_tool_calls: 20
+    thinking: false
+    answer_timeout: 300
+    result_budget: 20000
+    max_context_messages: 40
+    request_timeout: 300
+    analysis_triage:
+      enabled: false
+
   # Tarot API endpoints
-  tarot_proxy_endpoint: http://localhost:64910/
+  tarot_proxy_endpoint: http://localhost:64910
   tarot_endpoint: http://cador.tarotnet.org/ros
   calern_endpoint: http://tca4.tarotnet.org/ros/klotz
   chili_endpoint: http://tch4.tarotnet.org/ros/klotz
@@ -66,6 +72,8 @@ app:
       component: listing/FavoritesPage
     - path: "/discussions"
       component: discussion/Discussions
+    - path: "/topics"
+      component: topic/Topics
     - path: "/data_access_requests"
       component: DataAccessRequestsPage
     - path: "/source_interests"
@@ -100,6 +108,8 @@ app:
       component: About
     - path: "/deployments"
       component: deployment/Deployments
+    - path: "/feedback"
+      component: feedback/Feedback
     - path: "/runs"
       component: observing_run/ObservingRunPage
     - path: "/run/:id"
@@ -134,6 +144,8 @@ app:
       component: DBStats
     - path: "/source_statistics"
       component: SourceStatistics
+    - path: "/similarity"
+      component: similarity/SimilarityPage
     - path: "/gcn_events"
       component: gcn/GcnEvents
     - path: "/gcn_events/:dateobs"
@@ -154,6 +166,8 @@ app:
       component: observation_plan/ObservationPlanRequestPage
     - path: "/recurring_apis"
       component: RecurringAPIPage
+    - path: "/assistant_queries"
+      component: AssistantQueriesPage
     - path: "/shifts"
       component: shift/ShiftNoId
     - path: "/shifts/:id"
@@ -168,6 +182,8 @@ app:
       component: sharing_service/SharingServicesPage
     - path: "/sharing_service/:id/submissions"
       component: sharing_service/SharingServiceSubmissionsPage
+    - path: "/sharing_services/tns_classifications"
+      component: sharing_service/TNSClassificationsPage
     - path: "/moving_objects/obsplan"
       component: moving_object/MovingObjectObsPlanPage
 
@@ -202,6 +218,10 @@ app:
         - name: Discussions
           icon: Forum
           url: /discussions
+
+        - name: Topics
+          icon: Tag
+          url: /topics
 
         - name: Groups
           icon: GroupWork
@@ -242,6 +262,10 @@ app:
         - name: Source Statistics
           icon: ScatterPlot
           url: /source_statistics
+
+        - name: Similarity
+          icon: BubbleChart
+          url: /similarity
 
         - name: About
           icon: Info
@@ -297,6 +321,14 @@ app:
         - name: Recurring API
           icon: EventRepeat
           url: /recurring_apis
+
+        - name: Assistant Queries
+          icon: SmartToy
+          url: /assistant_queries
+
+        - name: Summary Search
+          icon: Troubleshoot
+          url: /summary_search
 
         - name: Taxonomies
           icon: AccountTree
@@ -444,28 +476,6 @@ server:
 notifications:
   enabled: True
 
-additional_bandpasses:
-  - name: 'swiftxrt'
-    filterset: 'xrt'
-    wavelength: [0.1, 1, 62, 100]
-    transmission: [0, 1, 1, 0]
-    description: "basic XRT filter - tophat transmission"
-  - name: 'nicerxti'
-    filterset: 'xti'
-    wavelength: [0.1, 1.2, 41, 100]
-    transmission: [0, 1, 1, 0]
-    description: "basic XTI filter - tophat transmission"
-  - name: 'epfxt'
-    filterset: 'fxt'
-    wavelength: [1.24, 24.82]
-    transmission: [1, 1]
-    description: "basic fxt filter - 0.5-10keV"
-  - name: 'svommxt'
-    filterset: 'mxt'
-    wavelength: [0.1, 1.2, 25, 100]
-    transmission: [0, 1, 1, 0]
-    description: "basic MXT filter - tophat transmission"
-
 user:
   default_role: 'Full user'
 
@@ -509,6 +519,11 @@ gcn:
     - StarTrack_Lost_Lock
     - ECLAIRs-Catalog
   source_radius_threshold: 12.0 # max skymap cone radius to create a source, in arcmin
+
+boom:
+  filter_modules:
+    mongodb_uri: null
+    database: null
 
 external_logging:
   sentry:
