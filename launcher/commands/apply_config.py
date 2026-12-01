@@ -129,12 +129,22 @@ def apply_config():
         cfg = load_config(["icare.yaml"])
         cfg.pop("config_files", None)
         cfg = dict(cfg)
-        with open("patched_skyportal/config.yaml.defaults", "w") as f:
-            try:
-                yaml.dump(
-                    cfg, f, Dumper=MyDumper, default_flow_style=False, sort_keys=False
-                )
-            except yaml.YAMLError as exc:
-                raise ValueError(f"Failed to write ICARE config: {exc}")
+        # Also write config.yaml so baselayer's --config overlay beats each
+        # service's own config.yaml.defaults in the merge order.
+        for path in (
+            "patched_skyportal/config.yaml.defaults",
+            "patched_skyportal/config.yaml",
+        ):
+            with open(path, "w") as f:
+                try:
+                    yaml.dump(
+                        cfg,
+                        f,
+                        Dumper=MyDumper,
+                        default_flow_style=False,
+                        sort_keys=False,
+                    )
+                except yaml.YAMLError as exc:
+                    raise ValueError(f"Failed to write ICARE config: {exc}")
     except Exception as e:
         print("\nFailed to apply icare patches to the config: {}".format(e))
