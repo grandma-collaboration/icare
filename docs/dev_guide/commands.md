@@ -16,7 +16,6 @@ Here are the different commands, all prefixed with `./icare.sh`:
 | `diff` | Shows which SkyPortal files have changed upstream and overlap with files in `extensions/skyportal/`. Used to detect merge conflicts before updating |
 | `clear` | Drops and recreates the SkyPortal database (`make db_clear`) |
 | `apply_config` | Merges `icare.yaml` on top of SkyPortal's default config and writes the result to `patched_skyportal/config.yaml.defaults` |
-| `copy_token` | Copies the SkyPortal admin token from `patched_skyportal/.tokens.yaml` into the skyportal-fink-client `config.yaml` so Fink can authenticate |
 | `set_user_role` | Sets or lists user roles. Usage: `./icare.sh set_user_role --username=<user> --role=<role>` or `--list` |
 | `load_grandma_data` | Loads GRANDMA telescope and instrument data into SkyPortal (`make load_grandma_data`) |
 
@@ -40,10 +39,6 @@ The key fields to configure before starting are:
 | `server.auth.debug_login` | Set to `True` for local dev (no real auth), `False` in production |
 | `server.auth.backends[].key` | IAM OAuth2 client key |
 | `server.auth.backends[].secret` | IAM OAuth2 client secret |
-| `fink.fink_username` | Fink broker username |
-| `fink.fink_password` | Fink broker password |
-| `fink.fink_group_id` | Kafka consumer group ID |
-| `fink.fink_servers` | Kafka broker addresses |
 
 The `apply_config` command merges your `icare.yaml` into SkyPortal's config. It is called automatically when you run `./icare.sh run`.
 

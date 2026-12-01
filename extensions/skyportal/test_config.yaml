@@ -80,7 +80,6 @@ services:
     - cron
     - gcnserver
     - dask
-    - fink
     - spectral_cube_analysis_service
     - tns_retrieval_queue
     - jpl_sbident_queue

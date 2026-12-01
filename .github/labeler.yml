@@ -51,6 +51,3 @@ workflows:
 
 skyportal_updates:
   - any-glob-to-any-file: "skyportal/**/*"
-
-skyportal_fink_client_updates:
-  - any-glob-to-any-file: "extensions/skyportal/services/fink/skyportal-fink-client/**/*"
