@@ -19,5 +19,5 @@ def test_grandma_dashboard_recent_sources(super_admin_user, page):
     page.goto("/")
     dismiss_tos_if_present(page)
     expect(
-        page.get_by_role("heading", name="Recent Sources").first
+        page.get_by_role("heading", name="Recently saved").first
     ).to_be_visible(timeout=20000)
