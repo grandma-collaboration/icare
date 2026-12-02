@@ -20,4 +20,6 @@ ext = [
     "pyspark==3.2.1",
     "astroscrappy",
     "stdpipe==0.1",
+    "circex @ git+https://github.com/skyportal/Circex.git@main",
+    "gcn-kafka>=0.3",
 ]
