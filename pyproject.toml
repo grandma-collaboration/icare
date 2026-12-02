@@ -17,10 +17,6 @@ docs = [
     "zensical",
 ]
 ext = [
-    "fink-client>=10.0",
-    "fink-filters>=7.26",
-    "fink-science>=3.13.3",
-    "fink-utils>=0.56.0",
     "pyspark==3.2.1",
     "astroscrappy",
     "stdpipe==0.1",

@@ -3,14 +3,10 @@ import concurrent
 
 from skyportal.app_server import make_app
 
-from skyportal.handlers.api.fink_photometry import FinkPhotometryHandler
-
 print("Loading Icare-specific handlers...")
 
 
-icare_handlers = [
-    (r'/api/sources(/[0-9A-Za-z-_\.\+]+)/fink', FinkPhotometryHandler),
-]
+icare_handlers = []
 
 def make_app_icare(cfg, baselayer_handlers, baselayer_settings, process=None, env=None):
     """Create and return a `tornado.web.Application` object with (Icare-specific) specified

@@ -12,9 +12,8 @@ In 2025, thanks to the [ACME](https://www.acme-astro.eu/) funding, ICARE opened 
 
 ## How does it work?
 
-ICARE is a custom frontend and backend layer added on top of [SkyPortal](https://skyportal.io/), and provides 2 extensions:
+ICARE is a custom frontend and backend layer added on top of [SkyPortal](https://skyportal.io/), and provides the following extension:
 
-- [SkyPortal-Fink-Client](https://github.com/skyportal-contrib/skyportal-fink-client): a tool to pull alerts from the Fink broker and add them to SkyPortal.
 - [GRANDMA data](https://github.com/grandma-collaboration/grandma_data): a set of data needed by GRANDMA to populate SkyPortal's database, such as telescopes and instruments.
 
 ## Authentication

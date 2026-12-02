@@ -485,22 +485,6 @@ notifications:
 user:
   default_role: 'Full user'
 
-fink:
-  fink_topics:
-  - fink_kn_candidates_ztf
-  - fink_early_kn_candidates_ztf
-  - fink_rate_based_kn_candidates_ztf
-  fink_username: null
-  fink_password: null
-  fink_group_id: null
-  survey: lsst
-  fink_servers: null
-  skyportal_group: Fink
-  skyportal_token: null
-  skyportal_url: http://localhost:5000
-  testing: false
-  whitelisted: true
-
 gcn:
   notice_types:
     voevent:

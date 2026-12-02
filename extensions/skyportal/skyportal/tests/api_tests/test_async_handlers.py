@@ -22,7 +22,6 @@ import pytest
 # icare extension handler modules migrated to async (in-skyportal import paths).
 HANDLER_MODULES = [
     "skyportal.handlers.api.classification",
-    "skyportal.handlers.api.fink_photometry",
 ]
 
 HTTP_METHODS = ("get", "post", "put", "delete", "patch")

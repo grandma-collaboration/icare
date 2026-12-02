@@ -37,10 +37,6 @@ classDiagram
     data : grandma_data
 
     services --|> skyportal
-    fink --|> services
-    fink : fink.py
-    fink : supervisor.conf
-    fink : skyportal_fink_client
 
     icare --|> skyportal
     icare : app_server_icare.py
@@ -154,23 +150,6 @@ classDiagram
 grandma_data is a submodule, pointing to a git repo containing yaml files where we gather technical information about telescopes and instruments. In SkyPortal, you can populate the DB using yaml files, which is why we added a `db_grandma.yaml` that references to the telescope and instruments from grandma_data.
 Then, we modified SkyPortal's Makefile to add a command that allows us to load the data in the database: `make load_grandma_data`.
 
-### SkyPortal-Fink-Client
-
-``` mermaid
-classDiagram
-    services --|> skyportal
-    fink --|> services
-    fink : fink.py
-    fink : supervisor.conf
-    fink : skyportal_fink_client
-```
-
-Seperately from this project, we developed an extension for skyportal called skyportal-fink-client. It is a client that polls alerts from Fink broker, and pushes them to SkyPortal. GRANDMA needs it to receive alerts for kilonova candidates.
-
-To make it easier during deployment (to avoid to configure it and start it manually, and seperately from skyportal), we added a script to configure it and run it automatically in skyportal as a microservice.
-When starting SkyPortal, it will wait for the app to be fully started, verify that the DB contains the telescope(s) and instrument(s) associated to the alerts, and then it will start polling and posting them. Everything is logged in the log folder of skyportal along with the other logs of the app. This is done so you can keep a history of the alerts that were polled, to verify if needed that the alerts are being pushed to SkyPortal correctly.
-
-
 ### TAROT Proxy
 
 ICARE includes a second microservice, `tarot_proxy`, that acts as an authenticated HTTP proxy between the ICARE frontend and the TAROT telescope network APIs (Calern, Chili, Réunion).
@@ -183,7 +162,7 @@ classDiagram
     tarot_proxy : supervisor.conf
 ```
 
-The proxy runs on port `64910` (configured in `icare.yaml.defaults` under `ports.tarot_proxy`) and forwards authenticated requests to the TAROT endpoints. It is started automatically by supervisor alongside the Fink client when the app starts.
+The proxy runs on port `64910` (configured in `icare.yaml.defaults` under `ports.tarot_proxy`) and forwards authenticated requests to the TAROT endpoints. It is started automatically by supervisor when the app starts.
 
 The relevant `icare.yaml` fields are:
 
