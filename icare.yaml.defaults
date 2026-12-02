@@ -531,6 +531,51 @@ boom:
     mongodb_uri: null
     database: null
 
+services:
+  external:
+    # Turns incoming GCN circulars into structured data and attaches it to
+    # the GcnEvent it belongs to. Writes through SkyPortal's own models, so it
+    # needs no API token. Pulled as an external plugin at launch.
+    circex:
+      repo: https://github.com/skyportal/circex-skyportal-plugin.git
+      rev: main
+      params:
+        skyportal:
+          # Writes are attributed to this user.
+          user_id: 1
+          group_ids: [265]
+          default_instrument_id: 91
+          instrument_map: {}
+        writes:
+          live: true
+          alias: true
+          source: true
+          confirm_in_gcn: true
+          comment: true
+        resolver:
+          # trigger_id matches an id in the circular text against
+          # GcnEvent.trigger_id, which is stronger than any date arithmetic.
+          order: [alias, trigger_id, designation, trigger]
+          window_hours: 12
+          localization_cumprob: 0.95
+          retry_interval_seconds: 900
+          retry_max_age_hours: 72
+        extractor:
+          kind: regex
+        consumer:
+          enabled: false
+          topic: gcn.circulars
+          server: gcn.nasa.gov
+          # Unset falls back to gcn.client_id / gcn.client_secret.
+          client_id:
+          client_secret:
+          # Stable across restarts, distinct from any other consumer.
+          group_id: icare-circex-dev
+          offset_reset: latest
+          replay_dir: null
+        archive:
+          dir: null
+
 external_logging:
   sentry:
     endpoint:
