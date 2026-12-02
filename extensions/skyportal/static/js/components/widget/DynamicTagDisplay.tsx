@@ -1,22 +1,44 @@
-import { useEffect, useState, useRef } from "react";
-import { Chip, Tooltip } from "@mui/material";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Box, Chip, Tooltip } from "@mui/material";
 import { getContrastColor } from "../ObjectTags";
 import { useGetTagOptionsQuery } from "../../ducks/objectTags";
+import { useGetTaxonomiesQuery } from "../../ducks/taxonomies";
 
 interface DynamicTagDisplayProps {
-  source: { tags?: any[]; classifications?: any[] };
-  styles: Record<string, string>;
-  displayTags?: boolean;
-  taxonomyList?: any[];
+  source: {
+    tags?: {
+      id: number;
+      name: string;
+      objtagoption_id?: number;
+      groups?: { id: number }[];
+    }[];
+    classifications?: {
+      id: number;
+      classification: string;
+      probability: number;
+      taxonomy_id: number;
+      modified: string;
+    }[];
+  };
 }
 
-interface ChipTag {
-  id: string | number;
+interface GrandmaChip {
+  id: string;
   name: string;
-  objtagoption_id?: number;
-  chipClass: string;
+  chipClass: "confirmed" | "rejected" | "not_confirmed" | "go" | "stop";
   priority: number;
 }
+
+const tagChipSx = { height: 20, fontSize: "0.7rem", fontWeight: 500 };
+
+// GRANDMA classification/observation chip colors.
+const grandmaChipSx: Record<GrandmaChip["chipClass"], object> = {
+  confirmed: { backgroundColor: "#03c04a", color: "white" },
+  rejected: { backgroundColor: "#ff0000", color: "white" },
+  not_confirmed: { backgroundColor: "#e0e0e0", color: "black" },
+  go: { backgroundColor: "#03c04a", color: "white" },
+  stop: { backgroundColor: "#ff0000", color: "white" },
+};
 
 const confirmed_classes = [
   "Kilonova",
@@ -32,149 +54,118 @@ const rejected_classes = [
   "Not GW Candidate",
   "Not Supernova",
 ];
-const DynamicTagDisplay = ({
-  source,
-  styles,
-  displayTags = true,
-  taxonomyList = [],
-}: DynamicTagDisplayProps) => {
+
+const DynamicTagDisplay = ({ source }: DynamicTagDisplayProps) => {
   const [visibleTagsCount, setVisibleTagsCount] = useState(2);
   const [containerWidth, setContainerWidth] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const measureRef = useRef<HTMLSpanElement>(null);
+  const containerRef = useRef<any>(null);
+  const measureRef = useRef<any>(null);
 
-  const getGrandmaClassifications = (): ChipTag[] => {
-    if (!source.classifications || !Array.isArray(source.classifications)) {
+  const { data: tagOptions = [] } = useGetTagOptionsQuery();
+  const { data: taxonomyList = [] } = useGetTaxonomiesQuery();
+
+  const grandmaClassifications = useMemo<GrandmaChip[]>(() => {
+    const classifications = source.classifications;
+    if (!Array.isArray(classifications) || classifications.length === 0) {
       return [];
     }
-
-    const classifications: ChipTag[] = [];
-    const source_status_taxonomy = taxonomyList?.find(
+    const statusTaxonomy = taxonomyList?.find(
       (t: any) => t.name === "Grandma Campaign Source Classification",
     );
-    const source_obs_taxonomy = taxonomyList?.find(
+    const obsTaxonomy = taxonomyList?.find(
       (t: any) => t.name === "Grandma Campaign Source Observation",
     );
+    const sorted = [...classifications]
+      .filter((c) => c && c.probability > 0)
+      .sort((a, b) => (a.modified < b.modified ? 1 : -1));
+    if (sorted.length === 0) return [];
 
-    const filteredClasses = source.classifications.filter(
-      (i: any) => i && i.probability > 0,
-    );
-    const sortedClasses = filteredClasses.sort((a: any, b: any) =>
-      a.modified < b.modified ? 1 : -1,
-    );
+    const out: GrandmaChip[] = [];
 
-    if (sortedClasses.length > 0) {
-      if (source_status_taxonomy) {
-        const grandmaStatusClass = sortedClasses.find(
-          (c: any) => c && c.taxonomy_id === source_status_taxonomy.id,
-        );
-        if (grandmaStatusClass && grandmaStatusClass.classification) {
-          let chipClass = "not_confirmed";
-          if (rejected_classes.includes(grandmaStatusClass.classification)) {
-            chipClass = "rejected";
-          } else if (
-            confirmed_classes.includes(grandmaStatusClass.classification)
-          ) {
-            chipClass = "confirmed";
-          }
+    if (statusTaxonomy) {
+      const latest = sorted.find((c) => c.taxonomy_id === statusTaxonomy.id);
+      if (latest?.classification) {
+        let chipClass: GrandmaChip["chipClass"] = "not_confirmed";
+        if (rejected_classes.includes(latest.classification)) {
+          chipClass = "rejected";
+        } else if (confirmed_classes.includes(latest.classification)) {
+          chipClass = "confirmed";
+        }
+        out.push({
+          id: `status_${latest.id}`,
+          name: latest.classification,
+          chipClass,
+          priority: 1,
+        });
+      }
+    }
 
-          classifications.push({
-            id: `status_${grandmaStatusClass.id}`,
-            name: grandmaStatusClass.classification,
+    if (obsTaxonomy) {
+      const latest = sorted.find((c) => c.taxonomy_id === obsTaxonomy.id);
+      if (latest?.classification) {
+        let chipClass: GrandmaChip["chipClass"] | null = null;
+        if (
+          latest.classification === "GO GRANDMA" ||
+          latest.classification === "GO GRANDMA (HIGH PRIORITY)"
+        ) {
+          chipClass = "go";
+        } else if (latest.classification === "STOP GRANDMA") {
+          chipClass = "stop";
+        }
+        if (chipClass) {
+          out.push({
+            id: `obs_${latest.id}`,
+            name: latest.classification,
             chipClass,
-            priority: 1,
+            priority: 2,
           });
         }
       }
-
-      if (source_obs_taxonomy) {
-        const grandmaObsClass = sortedClasses.find(
-          (c: any) => c && c.taxonomy_id === source_obs_taxonomy.id,
-        );
-        if (grandmaObsClass && grandmaObsClass.classification) {
-          let chipClass: string | null = null;
-          if (
-            grandmaObsClass.classification === "GO GRANDMA" ||
-            grandmaObsClass.classification === "GO GRANDMA (HIGH PRIORITY)"
-          ) {
-            chipClass = "go";
-          } else if (grandmaObsClass.classification === "STOP GRANDMA") {
-            chipClass = "stop";
-          }
-
-          if (chipClass) {
-            classifications.push({
-              id: `obs_${grandmaObsClass.id}`,
-              name: grandmaObsClass.classification,
-              chipClass,
-              priority: 2,
-            });
-          }
-        }
-      }
     }
 
-    return classifications;
-  };
-  const { data: tagOptions = [] } = useGetTagOptionsQuery();
+    return out;
+  }, [source.classifications, taxonomyList]);
 
   const measureTextWidth = (text: string) => {
     if (!measureRef.current) return 0;
 
-    // Temporary element to calculate the space it takes
     const tempElement = document.createElement("span");
     tempElement.style.visibility = "hidden";
     tempElement.style.position = "absolute";
     tempElement.style.whiteSpace = "nowrap";
-    tempElement.style.fontSize = "0.8125rem";
+    tempElement.style.fontSize = "0.7rem";
     tempElement.style.fontFamily = window.getComputedStyle(
       measureRef.current,
     ).fontFamily;
-    tempElement.style.padding = "4px 12px";
+    tempElement.style.padding = "0 8px";
     tempElement.textContent = text;
 
     document.body.appendChild(tempElement);
-    const width = tempElement.offsetWidth + 8;
+    const width = tempElement.offsetWidth + 4;
     document.body.removeChild(tempElement);
 
     return width;
   };
 
-  // Calculate how many tags we can put on the container
   const calculateVisibleTags = () => {
-    const grandmaClassifications = getGrandmaClassifications();
-    const tags: ChipTag[] = (source.tags || []).map((tag: any) => ({
-      id: tag.id,
-      name: tag.name,
-      objtagoption_id: tag.objtagoption_id,
-      chipClass: "default",
-      priority: 3,
-    }));
-
-    const allTags: ChipTag[] = [...grandmaClassifications, ...tags];
-    const uniqueTags: ChipTag[] = [];
-    const seenNames = new Set<string>();
-
-    allTags.sort((a, b) => a.priority - b.priority);
-    allTags.forEach((tag) => {
-      if (!seenNames.has(tag.name.toLowerCase())) {
-        seenNames.add(tag.name.toLowerCase());
-        uniqueTags.push(tag);
-      }
-    });
-
-    if (uniqueTags.length === 0 || !containerRef.current) {
-      return uniqueTags.length;
+    const totalCount =
+      grandmaClassifications.length + (source.tags?.length || 0);
+    if (totalCount === 0 || !containerRef.current) {
+      return totalCount;
     }
 
     const availableWidth = containerRef.current.offsetWidth;
     let totalWidth = 0;
     let visibleCount = 0;
 
-    for (let i = 0; i < uniqueTags.length; i++) {
-      const tagWidth = measureTextWidth(uniqueTags[i]!.name);
+    const names: string[] = [
+      ...grandmaClassifications.map((c) => c.name),
+      ...(source.tags || []).map((t) => t.name),
+    ];
 
-      const remainingTags = uniqueTags.length - i;
+    for (let i = 0; i < names.length; i++) {
+      const tagWidth = measureTextWidth(names[i]!);
+      const remainingTags = names.length - i;
       const needsPlusChip = remainingTags > 1;
       const plusChipWidth = needsPlusChip
         ? measureTextWidth(`+${remainingTags - 1}`)
@@ -188,7 +179,7 @@ const DynamicTagDisplay = ({
       }
     }
 
-    return Math.max(1, Math.min(visibleCount, uniqueTags.length));
+    return Math.max(1, Math.min(visibleCount, names.length));
   };
 
   useEffect(() => {
@@ -211,11 +202,10 @@ const DynamicTagDisplay = ({
   }, [containerWidth]);
 
   useEffect(() => {
-    if (containerWidth > 0 && source.tags) {
-      const newVisibleCount = calculateVisibleTags();
-      setVisibleTagsCount(newVisibleCount);
+    if (containerWidth > 0) {
+      setVisibleTagsCount(calculateVisibleTags());
     }
-  }, [containerWidth, source.tags, source.classifications]);
+  }, [containerWidth, source.tags, grandmaClassifications]);
 
   useEffect(() => {
     if (containerRef.current && containerWidth === 0) {
@@ -223,131 +213,105 @@ const DynamicTagDisplay = ({
     }
   }, []);
 
-  const grandmaClassifications = getGrandmaClassifications();
-  const tags: ChipTag[] = (source.tags || []).map((tag: any) => ({
-    id: tag.id,
-    name: tag.name,
-    objtagoption_id: tag.objtagoption_id,
-    chipClass: "default",
-    priority: 3,
-  }));
+  type RenderTag =
+    | { kind: "grandma"; chip: GrandmaChip }
+    | {
+        kind: "tag";
+        tag: NonNullable<DynamicTagDisplayProps["source"]["tags"]>[number];
+      };
 
-  const allTags: ChipTag[] = [...grandmaClassifications, ...tags];
-  const uniqueTags: ChipTag[] = [];
-  const seenNames = new Set<string>();
+  const allTags: RenderTag[] = [
+    ...grandmaClassifications.map(
+      (chip): RenderTag => ({ kind: "grandma", chip }),
+    ),
+    ...(source.tags || []).map((tag): RenderTag => ({ kind: "tag", tag })),
+  ];
 
-  allTags.sort((a, b) => a.priority - b.priority);
-  allTags.forEach((tag) => {
-    if (!seenNames.has(tag.name.toLowerCase())) {
-      seenNames.add(tag.name.toLowerCase());
-      uniqueTags.push(tag);
+  if (allTags.length === 0) return null;
+
+  const hasMoreTags = allTags.length > visibleTagsCount;
+  const visibleTags = allTags.slice(0, visibleTagsCount);
+  const hiddenTags = allTags.slice(visibleTagsCount);
+
+  const renderChip = (rt: RenderTag, key: string) => {
+    if (rt.kind === "grandma") {
+      return (
+        <Chip
+          key={key}
+          label={rt.chip.name}
+          size="small"
+          variant="filled"
+          sx={{ ...tagChipSx, ...grandmaChipSx[rt.chip.chipClass] }}
+        />
+      );
     }
-  });
-
-  if (!displayTags || uniqueTags.length === 0) {
-    return null;
-  }
-
-  const hasMoreTags = uniqueTags.length > visibleTagsCount;
-  const visibleTags = uniqueTags.slice(0, visibleTagsCount);
-  const hiddenTags = uniqueTags.slice(visibleTagsCount);
-
-  const getChipClassName = (chipClass: string) => {
-    switch (chipClass) {
-      case "confirmed":
-        return styles.confirmed;
-      case "rejected":
-        return styles.rejected;
-      case "not_confirmed":
-        return styles.not_confirmed;
-      case "go":
-        return styles.go;
-      case "stop":
-        return styles.stop;
-      default:
-        return styles.tagChip;
-    }
+    const tagOption = tagOptions.find(
+      (option: any) => option.id === rt.tag.objtagoption_id,
+    );
+    const color = tagOption?.color || "#dddfe2";
+    return (
+      <Chip
+        key={key}
+        label={rt.tag.name}
+        size="small"
+        variant="filled"
+        sx={{
+          ...tagChipSx,
+          backgroundColor: color,
+          color: getContrastColor(color),
+        }}
+      />
+    );
   };
 
-  const visibleTagsWithColors = visibleTags.map((tag) => {
-    const tagOption = tagOptions.find(
-      (option: any) => option.id === tag.objtagoption_id,
-    );
-    return {
-      ...tag,
-      color: tagOption?.color || "#dddfe2",
-    };
-  });
-
-  const hiddenTagsWithColors = hiddenTags.map((tag) => {
-    const tagOption = tagOptions.find(
-      (option: any) => option.id === tag.objtagoption_id,
-    );
-    return {
-      ...tag,
-      color: tagOption?.color || "#dddfe2",
-    };
-  });
-
   return (
-    <div className={styles.tagsContainer} ref={containerRef}>
-      <span
+    <Box
+      ref={containerRef}
+      sx={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 0.5,
+        width: "100%",
+      }}
+    >
+      <Box
+        component="span"
         ref={measureRef}
-        style={{ visibility: "hidden", position: "absolute" }}
+        sx={{ visibility: "hidden", position: "absolute" }}
       />
 
-      {visibleTagsWithColors.map((tag) => (
-        <Chip
-          key={tag.id}
-          label={tag.name}
-          size="small"
-          className={getChipClassName(tag.chipClass)}
-          variant="filled"
-          style={{
-            backgroundColor: tag.color,
-            color: getContrastColor(tag.color),
-          }}
-        />
-      ))}
+      {visibleTags.map((rt, i) =>
+        renderChip(
+          rt,
+          rt.kind === "grandma" ? rt.chip.id : `tag_${rt.tag.id}_${i}`,
+        ),
+      )}
 
       {hasMoreTags && (
         <Tooltip
           title={
-            <div>
-              <strong>Additional tags:</strong>
-              <br />
-              {hiddenTagsWithColors.map((tag, index) => (
-                <span key={tag.id}>
-                  <Chip
-                    label={tag.name}
-                    size="small"
-                    style={{
-                      backgroundColor: tag.color,
-                      color: getContrastColor(tag.color),
-                      margin: "2px",
-                    }}
-                  />
-                  {index < hiddenTagsWithColors.length - 1 ? " " : ""}
-                </span>
-              ))}
-            </div>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, py: 0.5 }}>
+              {hiddenTags.map((rt, i) =>
+                renderChip(
+                  rt,
+                  rt.kind === "grandma"
+                    ? `hidden_${rt.chip.id}`
+                    : `hidden_tag_${rt.tag.id}_${i}`,
+                ),
+              )}
+            </Box>
           }
         >
           <Chip
             key="more-tags"
             label={`+${hiddenTags.length}`}
             size="small"
-            className={styles.tagChip}
-            color="default"
-            variant="filled"
-            style={{
-              fontStyle: "italic",
-              opacity: 0.7,
-            }}
+            variant="outlined"
+            sx={tagChipSx}
           />
         </Tooltip>
       )}
-    </div>
+    </Box>
   );
 };
 
