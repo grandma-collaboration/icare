@@ -78,13 +78,10 @@ services:
   disabled:
     - external_logging
     - cron
-    - gcnserver
-    - dask
     - spectral_cube_analysis_service
     - tns_retrieval_queue
     - jpl_sbident_queue
     - sharing_service_submission_queue
-    - external_publishing_submission_queue
     - ngsf_analysis_service
 test_server:
   port: 64502
