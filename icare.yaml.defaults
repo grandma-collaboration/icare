@@ -38,9 +38,9 @@ app:
     base_url: https://ellm.nrp-nautilus.io/v1
     model: minimax-m2
     api_key:
-    max_tool_calls: 20
+    max_tool_calls: 40
     thinking: false
-    answer_timeout: 300
+    answer_timeout: 900
     result_budget: 20000
     max_context_messages: 40
     request_timeout: 300
@@ -106,6 +106,8 @@ app:
       component: filter/Filter
     - path: "/about"
       component: About
+    - path: "/announcements"
+      component: announcements/SiteAnnouncements
     - path: "/deployments"
       component: deployment/Deployments
     - path: "/feedback"
@@ -138,6 +140,8 @@ app:
       component: classification_queue/ClassificationQueuePage
     - path: "/user_management"
       component: user/UserManagement
+    - path: "/peer_instances"
+      component: peer_instance/PeerInstancesPage
     - path: "/upload_spectrum/:id"
       component: spectrum/UploadSpectrum
     - path: "/observability/:id"
@@ -186,6 +190,8 @@ app:
       component: sharing_service/SharingServiceSubmissionsPage
     - path: "/sharing_services/tns_classifications"
       component: sharing_service/TNSClassificationsPage
+    - path: "/sharing_services/publication_reports"
+      component: sharing_service/PublicationReportsPage
     - path: "/moving_objects/obsplan"
       component: moving_object/MovingObjectObsPlanPage
 
@@ -349,6 +355,10 @@ app:
           icon: Summarize
           url: /candidates/scan_reports
 
+        - name: Announcements
+          icon: Campaign
+          url: /announcements
+
         - name: Deployments
           icon: RocketLaunch
           url: /deployments
@@ -365,6 +375,10 @@ app:
           icon: Group
           permissions: ["Manage users", "System admin"]
           url: /user_management
+        - name: Peer instances
+          icon: Sync
+          permissions: ["System admin"]
+          url: /peer_instances
 
   homepage_widgets:
     # Hide unwanted skyportal defaults
@@ -373,6 +387,8 @@ app:
     SourceCounts:
       show: false
     TopSavers:
+      show: false
+    PaperCorner:
       show: false
 
     # xlg=16cols  lg=12cols  md=10cols  sm=6cols  xs=4cols
@@ -458,6 +474,11 @@ app:
     user: skyportal
     password:
 
+database:
+  pooler:
+    # ICARE doesn't run pgbouncer; keep the pre-SP-d6c998b behavior if ever enabled.
+    idle_transaction_timeout: 0
+
 server:
   protocol: http # UPDATE IN PROD
   host: localhost # UPDATE IN PROD
@@ -501,7 +522,12 @@ gcn:
       - gcn.classic.voevent.LVC_RETRACTION
       - gcn.classic.voevent.LVC_PRELIMINARY
     json:
+      - igwn.gwalert
       - gcn.notices.einstein_probe.wxt.alert
+      - gcn.notices.swift.bat.guano
+      - gcn.notices.snews2.coincidence
+      - gcn.notices.dsa110.frb
+      - gcn.notices.chime.frb
       - gcn.notices.icecube.lvk_nu_track_search
   reject_tags:
     - MDC
@@ -566,7 +592,7 @@ external_logging:
     # Set traces_sample_rate to 1.0 to capture 100%
     # of transactions for performance monitoring.
     # Sentry recommends adjusting this value in production.
-    traces_sample_rate: 0.25
+    traces_sample_rate: 0.1
     # Set profiles_sample_rate to 1.0 to profile 100%
     # of sampled transactions.
     # We recommend adjusting this value in production.

@@ -27,6 +27,8 @@ log = make_log("model_util")
 
 DEPLOYMENT_LOCK_ID = 5_318_127
 
+SYNC_BOT_ROLE_NAME = "Sync bot"
+
 all_acl_ids = [
     "Become user",
     "Comment",
@@ -49,6 +51,7 @@ all_acl_ids = [
     "Upload data",
     "Run Analyses",
     "System admin",
+    "Sync peers",
     "Post taxonomy",
     "Delete taxonomy",
     "Delete instrument",
@@ -84,6 +87,14 @@ role_acls = {
         "Run Analyses",
         "Manage observing runs",
         "Endorse users",
+    ],
+    SYNC_BOT_ROLE_NAME: [
+        "Upload data",
+        "Comment",
+        "Classify",
+        "Manage photometry",
+        "Manage instruments",
+        "Manage telescopes",
     ],
     "View only": [],
 }
