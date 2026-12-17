@@ -83,6 +83,7 @@ services:
     - jpl_sbident_queue
     - sharing_service_submission_queue
     - ngsf_analysis_service
+    - thumbnail_queue
 test_server:
   port: 64502
   smtp_port: 64503
