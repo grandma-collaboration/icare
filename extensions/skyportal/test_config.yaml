@@ -83,6 +83,7 @@ services:
     - jpl_sbident_queue
     - sharing_service_submission_queue
     - ngsf_analysis_service
+    - osg
     - thumbnail_queue
 test_server:
   port: 64502

@@ -585,6 +585,24 @@ services:
           replay_dir: null
         archive:
           dir: null
+    # Light curve fits on the Open Science Grid. scitoken_path must be mode 600.
+    osg:
+      repo: https://github.com/skyportal/osg-skyportal-plugin.git
+      rev: main
+      params:
+        listener:
+          host: 127.0.0.1
+        htcondor:
+          collector: "cm-2.ospool.osg-htc.org, cm-1.ospool.osg-htc.org"
+          schedd: ap40.uw.osg-htc.org
+          scitoken_path: ~/.condor/tokens.d/osg.use
+          project_name: UMN_Coughlin
+          keepalive: true
+        defaults:
+          request_memory: 4096 # MB
+          singularity_image: /cvmfs/singularity.opensciencegrid.org/michaelwcoughlin/fiesta:latest
+          use_wrapper: true
+        staging_dir: /tmp/icare_osg_staging
 
 external_logging:
   sentry:
